@@ -6,35 +6,50 @@
 <title>Analisa Psikogram</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
   :root {
-    --bg:       #0f1117;
-    --surface:  #191c27;
-    --surface2: #21263a;
-    --border:   #2e3450;
+    --bg:       #080b12;
+    --surface:  #0f1420;
+    --surface2: #161d2e;
+    --border:   #1e2a42;
     --accent:   #5F4EDA;
     --accent2:  #7c6ef0;
     --kurang:   #ef4444;
     --cukup:    #f59e0b;
     --baik:     #22c55e;
     --text:     #e2e8f0;
-    --muted:    #64748b;
-    --radius:   14px;
+    --muted:    #5a6a8a;
+    --radius:   16px;
+
+    /* Group colors */
+    --kem-color: #3b82f6;
+    --kem-bg: rgba(59,130,246,.12);
+    --kem-glow: rgba(59,130,246,.3);
+    --kep-color: #a855f7;
+    --kep-bg: rgba(168,85,247,.12);
+    --kep-glow: rgba(168,85,247,.3);
+    --sik-color: #10b981;
+    --sik-bg: rgba(16,185,129,.12);
+    --sik-glow: rgba(16,185,129,.3);
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Outfit', sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    background-image: radial-gradient(ellipse at 20% 0%, rgba(59,130,246,.06) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 10%, rgba(168,85,247,.05) 0%, transparent 50%);
   }
 
   /* ── TOP BAR ── */
   .topbar {
-    background: var(--surface);
+    background: rgba(15,20,32,.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border-bottom: 1px solid var(--border);
     padding: 14px 28px;
     display: flex;
@@ -46,7 +61,7 @@
   .topbar-title {
     font-size: 18px;
     font-weight: 800;
-    letter-spacing: -.3px;
+    letter-spacing: -.5px;
   }
   .topbar-title span { color: var(--accent2); }
   .topbar-right {
@@ -119,18 +134,40 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 14px 22px;
+    padding: 18px 24px;
     flex: 1;
     min-width: 130px;
     text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .sum-box:hover { transform: translateY(-2px); }
+  .sum-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--sum-accent, var(--accent2));
+    border-radius: 0 0 0 0;
+  }
+  .sum-box::after {
+    content: attr(data-icon);
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 28px;
+    opacity: .12;
+    pointer-events: none;
   }
   .sum-num {
-    font-size: 32px;
-    font-weight: 800;
+    font-size: 34px;
+    font-weight: 900;
     line-height: 1;
-    margin-bottom: 4px;
+    margin-bottom: 5px;
+    font-variant-numeric: tabular-nums;
   }
-  .sum-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .sum-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
 
   /* ── MAIN GRID ── */
   .main-grid {
@@ -140,26 +177,120 @@
     padding: 20px 28px 40px;
   }
 
+  /* ── RADAR OVERVIEW CARD ── */
+  .radar-overview-card {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: cardIn .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  .radar-overview-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(95,78,218,.12), rgba(168,85,247,.08));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .radar-overview-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(95,78,218,.25);
+    border: 1px solid rgba(124,110,240,.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .radar-overview-body {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+  @media (max-width: 800px) {
+    .radar-overview-body { grid-template-columns: 1fr; }
+  }
+  .radar-canvas-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .radar-legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .radar-legend-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .radar-legend-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .radar-legend-item:hover { background: rgba(255,255,255,.04); }
+  .radar-legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .radar-legend-name { font-size: 11px; font-weight: 600; flex: 1; color: var(--text); }
+  .radar-legend-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
   /* ── CHART CARD ── */
   .chart-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
-    transition: border-color .2s, transform .2s;
+    transition: border-color .25s, transform .25s, box-shadow .25s;
+    animation: cardIn .5s cubic-bezier(.22,1,.36,1) both;
+    position: relative;
   }
-  .chart-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .chart-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--border));
+    transition: opacity .25s;
+  }
+  .chart-card:hover {
+    border-color: var(--card-accent-hover, var(--accent));
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px var(--card-glow, rgba(95,78,218,.2));
+  }
 
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Card header groups */
   .chart-card-head {
-    padding: 14px 18px 10px;
+    padding: 14px 18px 12px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     gap: 10px;
   }
   .chart-card-icon {
-    width: 32px; height: 32px;
-    border-radius: 8px;
+    width: 34px; height: 34px;
+    border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
     font-size: 16px;
     flex-shrink: 0;
@@ -168,11 +299,13 @@
     font-size: 13px;
     font-weight: 700;
     line-height: 1.3;
+    letter-spacing: -.1px;
   }
   .chart-card-sub {
     font-size: 11px;
     color: var(--muted);
     margin-top: 1px;
+    font-weight: 500;
   }
   .chart-card-body {
     padding: 16px 18px;
@@ -189,18 +322,20 @@
   }
   .bar-row:hover .bar-track { opacity: .85; }
   .bar-label {
-    font-size: 12px;
-    width: 48px;
+    font-size: 11px;
+    width: 44px;
     text-align: right;
     color: var(--muted);
     flex-shrink: 0;
-    font-family: 'DM Mono', monospace;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    letter-spacing: -.1px;
   }
   .bar-track {
     flex: 1;
     background: var(--surface2);
     border-radius: 99px;
-    height: 18px;
+    height: 20px;
     overflow: hidden;
     position: relative;
     transition: opacity .2s;
@@ -211,12 +346,26 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    padding-right: 8px;
+    padding-right: 9px;
     font-size: 10px;
     font-weight: 700;
     color: white;
     min-width: 24px;
-    transition: width .6s cubic-bezier(.4,0,.2,1);
+    transition: width .7s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+    animation: shimmer 2.5s infinite;
+    animation-delay: var(--shimmer-delay, 0s);
+  }
+  @keyframes shimmer {
+    0% { left: -60%; }
+    100% { left: 160%; }
   }
   .bar-count {
     font-size: 11px;
@@ -224,12 +373,13 @@
     width: 28px;
     text-align: right;
     flex-shrink: 0;
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
   }
   .legend-dots {
     display: flex;
     gap: 14px;
-    margin-top: 10px;
+    margin-top: 12px;
     flex-wrap: wrap;
   }
   .legend-dot {
@@ -239,9 +389,10 @@
     font-size: 11px;
     color: var(--muted);
     cursor: pointer;
+    font-weight: 500;
   }
   .dot {
-    width: 10px; height: 10px;
+    width: 8px; height: 8px;
     border-radius: 50%;
     flex-shrink: 0;
   }
@@ -294,12 +445,12 @@
   }
   .pie-legend-lbl { flex: 1; }
   .pie-legend-count {
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--muted);
   }
   .pie-legend-pct {
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--accent2);
     width: 38px;
@@ -415,7 +566,7 @@
     border-radius: 8px;
     padding: 8px 14px;
     font-size: 13px;
-    font-family: inherit;
+    font-family: 'Outfit', sans-serif;
   }
   .modal-search input:focus { outline: none; border-color: var(--accent2); }
 
@@ -453,7 +604,7 @@
     border-radius: 6px;
     font-size: 12px;
     font-weight: 700;
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
   }
   .pill-k  { background: rgba(239,68,68,.2);  color: #fca5a5; }
   .pill-c  { background: rgba(245,158,11,.2); color: #fcd34d; }
@@ -468,7 +619,7 @@
 
   /* Ranking no */
   .rank-no {
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--muted);
     width: 24px;
@@ -514,6 +665,229 @@
     --iq4: #4ade80; --iq5: #3b82f6; --iq6: #8b5cf6;
     --iq7: #a855f7; --iq8: #ec4899;
   }
+
+  /* ── INSIGHT PANEL ── */
+  .insight-panel {
+    margin: 0 28px 48px;
+    display: none;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .insight-panel.visible { display: flex; }
+
+  .insight-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .insight-header-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(95,78,218,.3), rgba(168,85,247,.2));
+    border: 1px solid rgba(168,85,247,.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .insight-header-text h2 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+  }
+  .insight-header-text p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Health Score */
+  .health-score-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .health-score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 28px;
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .health-score-ring {
+    position: relative;
+    width: 72px; height: 72px;
+    flex-shrink: 0;
+  }
+  .health-score-ring svg { transform: rotate(-90deg); }
+  .health-score-ring-num {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .health-score-info h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .health-score-info p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .health-grade {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+
+  /* Strength / Weakness section */
+  .sw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) { .sw-grid { grid-template-columns: 1fr; } }
+
+  .sw-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .sw-card-head {
+    padding: 13px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sw-card-head.strength { background: rgba(34,197,94,.08); border-bottom-color: rgba(34,197,94,.2); color: #86efac; }
+  .sw-card-head.weakness { background: rgba(239,68,68,.08); border-bottom-color: rgba(239,68,68,.2); color: #fca5a5; }
+  .sw-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid rgba(46,52,80,.4);
+  }
+  .sw-item:last-child { border-bottom: none; }
+  .sw-item-icon { font-size: 18px; flex-shrink: 0; }
+  .sw-item-label { font-size: 13px; font-weight: 600; flex: 1; }
+  .sw-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .sw-pct-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+  .sw-pct-pill.good  { background: rgba(34,197,94,.15);  color: #86efac; }
+  .sw-pct-pill.bad   { background: rgba(239,68,68,.15);  color: #fca5a5; }
+  .sw-pct-pill.mid   { background: rgba(245,158,11,.15); color: #fcd34d; }
+
+  /* Rekomendasi cards */
+  .rekomendasi-section h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rekom-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .rekom-grid { grid-template-columns: 1fr; }
+  }
+  .rekom-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color .2s, transform .2s;
+  }
+  .rekom-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .rekom-card-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rekom-aspek-icon { font-size: 20px; }
+  .rekom-aspek-name { font-size: 13px; font-weight: 700; flex: 1; }
+  .rekom-kurang-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fca5a5;
+    background: rgba(239,68,68,.15);
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .rekom-items { padding: 10px 0; }
+  .rekom-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(46,52,80,.3);
+    transition: background .15s;
+  }
+  .rekom-item:last-child { border-bottom: none; }
+  .rekom-item:hover { background: var(--surface2); }
+  .rekom-tipe-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+  .tipe-workshop   { background: rgba(59,130,246,.15);  color: #93c5fd; border: 1px solid rgba(59,130,246,.3); }
+  .tipe-seminar    { background: rgba(168,85,247,.15);  color: #d8b4fe; border: 1px solid rgba(168,85,247,.3); }
+  .tipe-program    { background: rgba(34,197,94,.15);   color: #86efac; border: 1px solid rgba(34,197,94,.3);  }
+  .tipe-konseling  { background: rgba(245,158,11,.15);  color: #fcd34d; border: 1px solid rgba(245,158,11,.3); }
+  .rekom-item-info { flex: 1; }
+  .rekom-item-judul { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .rekom-item-desc  { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .rekom-item-meta  {
+    display: flex; gap: 10px; margin-top: 5px; flex-wrap: wrap;
+  }
+  .rekom-meta-tag {
+    font-size: 10px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 3px;
+  }
+
+  /* Priority badge */
+  .priority-1 { border-top: 3px solid #ef4444; }
+  .priority-2 { border-top: 3px solid #f59e0b; }
+  .priority-3 { border-top: 3px solid #3b82f6; }
 </style>
 </head>
 <body>
@@ -536,23 +910,23 @@
 
 <!-- Summary -->
 <div class="summary-strip" id="summary-strip" style="display:none;">
-  <div class="sum-box">
+  <div class="sum-box" style="--sum-accent:#7c6ef0;" data-icon="👥">
     <div class="sum-num" id="sum-total" style="color:var(--accent2);">–</div>
     <div class="sum-lbl">Total Peserta</div>
   </div>
-  <div class="sum-box">
+  <div class="sum-box" style="--sum-accent:#22c55e;" data-icon="⭐">
     <div class="sum-num" id="sum-baik" style="color:var(--baik);">–</div>
     <div class="sum-lbl">Rata-rata Baik</div>
   </div>
-  <div class="sum-box">
+  <div class="sum-box" style="--sum-accent:#f59e0b;" data-icon="📊">
     <div class="sum-num" id="sum-cukup" style="color:var(--cukup);">–</div>
     <div class="sum-lbl">Rata-rata Cukup</div>
   </div>
-  <div class="sum-box">
+  <div class="sum-box" style="--sum-accent:#ef4444;" data-icon="⚡">
     <div class="sum-num" id="sum-kurang" style="color:var(--kurang);">–</div>
     <div class="sum-lbl">Rata-rata Kurang</div>
   </div>
-  <div class="sum-box">
+  <div class="sum-box" style="--sum-accent:#c084fc;" data-icon="🧩">
     <div class="sum-num" id="sum-iq-avg" style="color:#c084fc;">–</div>
     <div class="sum-lbl">Rata-rata IQ</div>
   </div>
@@ -560,6 +934,9 @@
 
 <!-- Main Grid -->
 <div class="main-grid" id="main-grid"></div>
+
+<!-- Insight Panel -->
+<div class="insight-panel" id="insight-panel"></div>
 
 <!-- Modal Popup -->
 <div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
@@ -611,9 +988,9 @@ const ASPEK_SIKAP = [
 const ALL_ASPEK = [...ASPEK_KEMAMPUAN, ...ASPEK_KEPRIBADIAN, ...ASPEK_SIKAP];
 
 const GROUP_COLORS = {
-  'KEMAMPUAN':   { bg:'rgba(59,130,246,.15)',  border:'#3b82f6', icon:'#3b82f6'  },
-  'KEPRIBADIAN': { bg:'rgba(168,85,247,.15)',  border:'#a855f7', icon:'#a855f7'  },
-  'SIKAP KERJA': { bg:'rgba(34,197,94,.15)',   border:'#22c55e', icon:'#22c55e'  },
+  'KEMAMPUAN':   { bg:'var(--kem-bg)',  border:'var(--kem-color)', icon:'var(--kem-color)', glow:'var(--kem-glow)',  accent:'#3b82f6' },
+  'KEPRIBADIAN': { bg:'var(--kep-bg)',  border:'var(--kep-color)', icon:'var(--kep-color)', glow:'var(--kep-glow)',  accent:'#a855f7' },
+  'SIKAP KERJA': { bg:'var(--sik-bg)',  border:'var(--sik-color)', icon:'var(--sik-color)', glow:'var(--sik-glow)',  accent:'#10b981' },
 };
 
 // IQ kategori
@@ -670,6 +1047,7 @@ async function loadData() {
       renderEmpty();
     } else {
       renderAll();
+      renderInsightPanel();
     }
   } catch(e) {
     renderError(e.message);
@@ -682,6 +1060,7 @@ async function loadData() {
 function renderAll() {
   const grid = document.getElementById('main-grid');
   grid.innerHTML = '';
+  _cardIndex = 0;
 
   // Hitung summary
   const total = allRows.length;
@@ -705,6 +1084,10 @@ function renderAll() {
   document.getElementById('sum-iq-avg').textContent  = iqCount>0?Math.round(iqTotal/iqCount):'–';
   document.getElementById('summary-strip').style.display = 'flex';
 
+  // Render Radar overview card
+  const radarCard = buildRadarCard();
+  grid.appendChild(radarCard);
+
   // Render tiap aspek
   ALL_ASPEK.forEach(aspek => {
     const card = buildAspekCard(aspek);
@@ -719,9 +1102,163 @@ function renderAll() {
   setTimeout(() => animateBars(), 50);
 }
 
+// ── BUILD RADAR OVERVIEW CARD ──
+let radarChart = null;
+function buildRadarCard() {
+  // Hitung % baik per aspek
+  const aspekStats = ALL_ASPEK.map(aspek => {
+    let baik=0, cukup=0, kurang=0;
+    allRows.forEach(row => {
+      const src = aspek.group==='KEMAMPUAN' ? sj(row.x_03,{})
+                : aspek.group==='KEPRIBADIAN' ? sj(row.x_04,{})
+                : sj(row.x_05,{});
+      const s = parseInt(src[aspek.key]) || 0;
+      if (s<=0) return;
+      const k = klasSkor(s);
+      if (k==='baik') baik++;
+      else if (k==='cukup') cukup++;
+      else kurang++;
+    });
+    const total = baik+cukup+kurang;
+    return {
+      ...aspek,
+      pctBaik:   total>0 ? Math.round(baik/total*100)   : 0,
+      pctCukup:  total>0 ? Math.round(cukup/total*100)  : 0,
+      pctKurang: total>0 ? Math.round(kurang/total*100) : 0,
+      total,
+    };
+  });
+
+  const card = document.createElement('div');
+  card.className = 'radar-overview-card';
+  card.style.animationDelay = '0ms';
+
+  const legendItems = aspekStats.map(a => {
+    const gc = GROUP_COLORS[a.group] || GROUP_COLORS['KEMAMPUAN'];
+    return `
+      <div class="radar-legend-item" onclick="openModal('${a.label}','all','${a.key}','${a.group}')">
+        <div class="radar-legend-dot" style="background:${gc.accent};"></div>
+        <div class="radar-legend-name">${a.icon} ${a.label}</div>
+        <div class="radar-legend-pct" style="color:${a.pctBaik>=50?'var(--baik)':a.pctBaik>=30?'var(--cukup)':'var(--kurang)'};">${a.pctBaik}%</div>
+      </div>`;
+  }).join('');
+
+  card.innerHTML = `
+    <div class="radar-overview-head">
+      <div class="radar-overview-icon">🕸️</div>
+      <div>
+        <div style="font-size:14px; font-weight:800; letter-spacing:-.2px;">Profil Kelompok — Overview Radar</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px; font-weight:500;">Persentase siswa kategori <strong style="color:var(--baik);">Baik</strong> di setiap aspek · Klik item untuk detail</div>
+      </div>
+    </div>
+    <div class="radar-overview-body">
+      <div class="radar-canvas-wrap">
+        <canvas id="radar-main" width="300" height="300"></canvas>
+      </div>
+      <div class="radar-legend-grid">${legendItems}</div>
+    </div>`;
+
+  setTimeout(() => {
+    const ctx = card.querySelector('#radar-main').getContext('2d');
+    if (radarChart) radarChart.destroy();
+
+    const kemData  = aspekStats.filter(a=>a.group==='KEMAMPUAN').map(a=>a.pctBaik);
+    const kepData  = aspekStats.filter(a=>a.group==='KEPRIBADIAN').map(a=>a.pctBaik);
+    const sikData  = aspekStats.filter(a=>a.group==='SIKAP KERJA').map(a=>a.pctBaik);
+    const labels   = aspekStats.map(a => a.label.length > 14 ? a.label.split(' ').slice(0,2).join(' ') : a.label);
+
+    radarChart = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Kemampuan',
+            data: [...kemData, ...Array(aspekStats.length - kemData.length).fill(null)],
+            backgroundColor: 'rgba(59,130,246,.15)',
+            borderColor: '#3b82f6',
+            borderWidth: 2,
+            pointBackgroundColor: '#3b82f6',
+            pointBorderColor: '#080b12',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            fill: true,
+          },
+          {
+            label: 'Kepribadian',
+            data: [...Array(ASPEK_KEMAMPUAN.length).fill(null), ...kepData, ...Array(ASPEK_SIKAP.length).fill(null)],
+            backgroundColor: 'rgba(168,85,247,.15)',
+            borderColor: '#a855f7',
+            borderWidth: 2,
+            pointBackgroundColor: '#a855f7',
+            pointBorderColor: '#080b12',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            fill: true,
+          },
+          {
+            label: 'Sikap Kerja',
+            data: [...Array(ASPEK_KEMAMPUAN.length + ASPEK_KEPRIBADIAN.length).fill(null), ...sikData],
+            backgroundColor: 'rgba(16,185,129,.15)',
+            borderColor: '#10b981',
+            borderWidth: 2,
+            pointBackgroundColor: '#10b981',
+            pointBorderColor: '#080b12',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            fill: true,
+          },
+        ]
+      },
+      options: {
+        responsive: false,
+        scales: {
+          r: {
+            min: 0,
+            max: 100,
+            ticks: {
+              stepSize: 25,
+              color: '#3a4a6a',
+              font: { size: 9, family: "'JetBrains Mono'" },
+              backdropColor: 'transparent',
+              callback: v => v + '%',
+            },
+            grid: { color: 'rgba(255,255,255,.06)' },
+            angleLines: { color: 'rgba(255,255,255,.06)' },
+            pointLabels: {
+              color: '#8a9ab8',
+              font: { size: 10, family: "'Outfit'", weight: '600' },
+            }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ${ctx.dataset.label}: ${ctx.raw !== null ? ctx.raw + '% Baik' : '–'}`,
+            },
+            bodyColor: '#e2e8f0',
+            backgroundColor: '#0f1420',
+            borderColor: '#1e2a42',
+            borderWidth: 1,
+          }
+        },
+        animation: { duration: 1000, easing: 'easeInOutQuart' },
+      }
+    });
+  }, 200);
+
+  return card;
+}
+
 // ── BUILD ASPEK CARD ──
+let _cardIndex = 0;
 function buildAspekCard(aspek) {
   const gc = GROUP_COLORS[aspek.group] || GROUP_COLORS['KEMAMPUAN'];
+  const cardIdx = _cardIndex++;
 
   // Hitung distribusi
   const baik=[], cukup=[], kurang=[];
@@ -745,10 +1282,16 @@ function buildAspekCard(aspek) {
 
   const card = document.createElement('div');
   card.className = 'chart-card';
+  card.style.cssText = `
+    --card-accent: ${gc.accent};
+    --card-accent-hover: ${gc.accent};
+    --card-glow: ${gc.glow};
+    animation-delay: ${cardIdx * 45}ms;
+  `;
 
   card.innerHTML = `
-    <div class="chart-card-head" style="background:${gc.bg}; border-bottom-color:${gc.border}33;">
-      <div class="chart-card-icon" style="background:${gc.bg}; border:1px solid ${gc.border}44;">
+    <div class="chart-card-head" style="background:${gc.bg}; border-bottom-color:${gc.accent}22;">
+      <div class="chart-card-icon" style="background:${gc.bg}; border:1px solid ${gc.accent}44; color:${gc.accent};">
         ${aspek.icon}
       </div>
       <div>
@@ -757,9 +1300,9 @@ function buildAspekCard(aspek) {
       </div>
     </div>
     <div class="chart-card-body">
-      ${buildBarRow('baik',   '7–10', baik.length,   total, aspek, baik,   cukup, kurang, gc)}
-      ${buildBarRow('cukup',  '5–6',  cukup.length,  total, aspek, baik,   cukup, kurang, gc)}
-      ${buildBarRow('kurang', '1–4',  kurang.length,  total, aspek, baik,   cukup, kurang, gc)}
+      ${buildBarRow('baik',   'Baik',   baik.length,   total, aspek, baik,   cukup, kurang, gc, 0)}
+      ${buildBarRow('cukup',  'Cukup',  cukup.length,  total, aspek, baik,   cukup, kurang, gc, 1)}
+      ${buildBarRow('kurang', 'Kurang', kurang.length,  total, aspek, baik,   cukup, kurang, gc, 2)}
       <div class="legend-dots">
         <div class="legend-dot" onclick="openModal('${aspek.label}','baik','${aspek.key}','${aspek.group}')">
           <div class="dot" style="background:var(--baik)"></div><span>Baik (${baik.length})</span>
@@ -784,14 +1327,20 @@ function buildAspekCard(aspek) {
   return card;
 }
 
-function buildBarRow(kat, range, count, total, aspek, baik, cukup, kurang, gc) {
+function buildBarRow(kat, range, count, total, aspek, baik, cukup, kurang, gc, idx) {
   const pct = total>0 ? Math.round((count/total)*100) : 0;
-  const color = kat==='baik' ? 'var(--baik)' : kat==='cukup' ? 'var(--cukup)' : 'var(--kurang)';
+  const gradients = {
+    baik:   'linear-gradient(90deg, #16a34a, #22c55e, #4ade80)',
+    cukup:  'linear-gradient(90deg, #d97706, #f59e0b, #fbbf24)',
+    kurang: 'linear-gradient(90deg, #dc2626, #ef4444, #f87171)',
+  };
+  const grad = gradients[kat] || gradients.baik;
+  const delay = `${idx * 0.4}s`;
   return `
     <div class="bar-row" onclick="openModal('${aspek.label}','${kat}','${aspek.key}','${aspek.group}')">
       <div class="bar-label">${range}</div>
       <div class="bar-track">
-        <div class="bar-fill" style="width:0%; background:${color};" data-target="${pct}">
+        <div class="bar-fill" style="width:0%; background:${grad}; --shimmer-delay:${delay};" data-target="${pct}">
           ${pct>=12 ? pct+'%' : ''}
         </div>
       </div>
@@ -826,6 +1375,8 @@ function buildIQCard() {
 
   const card = document.createElement('div');
   card.className = 'chart-card iq-card';
+  card.style.cssText = `--card-accent: #a855f7; --card-accent-hover: #a855f7; --card-glow: rgba(168,85,247,.25); animation-delay: ${_cardIndex * 45}ms;`;
+  _cardIndex++;
   card.innerHTML = `
     <div class="chart-card-head" style="background:rgba(168,85,247,.1); border-bottom-color:rgba(168,85,247,.3);">
       <div class="chart-card-icon" style="background:rgba(168,85,247,.15); border:1px solid rgba(168,85,247,.3);">📊</div>
@@ -1007,7 +1558,7 @@ function renderModalTable(entries) {
       <td><a href="${finalUrl}" class="nama-link" target="_blank">${escHtml(e.nama)}</a></td>
       <td><span class="skor-pill ${pillCls}">${e.skor}</span></td>
       <td>
-        <span style="font-family:'DM Mono',monospace; font-size:12px; color:${iqKat.color}; font-weight:700;">${e.iq||'–'}</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:${iqKat.color}; font-weight:700;">${e.iq||'–'}</span>
         ${e.iq ? `<span style="font-size:10px; color:var(--muted); margin-left:4px;">${iqKat.label}</span>` : ''}
       </td>
     </tr>`;
@@ -1079,7 +1630,7 @@ function renderIQTable(entries) {
     html += `<tr>
       <td><span class="rank-no">${i+1}</span></td>
       <td><a href="${finalUrl}" class="nama-link" target="_blank">${escHtml(e.nama)}</a></td>
-      <td><span style="font-family:'DM Mono',monospace; font-weight:800; font-size:15px; color:${kat.color};">${e.iq}</span></td>
+      <td><span style="font-family:'JetBrains Mono',monospace; font-weight:800; font-size:15px; color:${kat.color};">${e.iq}</span></td>
       <td><span style="font-size:12px; color:${kat.color}; font-weight:600;">${kat.label}</span></td>
     </tr>`;
   });
@@ -1115,6 +1666,288 @@ function renderError(msg) {
 // ── HELPER ──
 function escHtml(s) {
   return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── DATA REKOMENDASI ──
+const REKOM_DATA = {
+  kemampuan_umum: {
+    deskripsi: "Kemampuan kognitif dan kecerdasan umum siswa",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Brain Training & Kognisi Dasar',       desc:'Sesi latihan otak terstruktur untuk meningkatkan daya ingat, konsentrasi, dan kecepatan berpikir.',  durasi:'2 hari', peserta:'Semua siswa',      icon:'🧠' },
+      { tipe:'program',   judul:'Program Remedial Kognitif',             desc:'Program belajar intensif 1 bulan dengan metode spaced repetition dan active recall.',               durasi:'1 bulan', peserta:'Siswa kurang',     icon:'📚' },
+      { tipe:'seminar',   judul:'Seminar Belajar Efektif & Berpikir Kritis', desc:'Pengenalan teknik belajar berbasis neurosains: mind mapping, chunking, dan elaborative interrogation.', durasi:'1 hari', peserta:'Siswa & guru', icon:'💡' },
+    ]
+  },
+  daya_tangkap_visual: {
+    deskripsi: "Kemampuan memproses dan memahami informasi visual",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Visual Learning Workshop',              desc:'Pelatihan membaca diagram, grafik, peta, dan simbol secara cepat dan akurat.',                       durasi:'1 hari',  peserta:'Semua siswa',      icon:'👁️' },
+      { tipe:'program',   judul:'Integrasi Media Visual di Kelas',        desc:'Program guru untuk mengintegrasikan infografis, video, dan diagram interaktif dalam pembelajaran.',  durasi:'1 semester', peserta:'Guru',         icon:'🎨' },
+      { tipe:'konseling', judul:'Asesmen Gaya Belajar Visual',            desc:'Sesi identifikasi gaya belajar individual dan penyusunan strategi belajar personal.',               durasi:'2 jam',   peserta:'Siswa kurang',     icon:'🔍' },
+    ]
+  },
+  kemampuan_berpikir_logis: {
+    deskripsi: "Kemampuan berpikir sistematis dan menggunakan logika",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Logika & Problem Solving Dasar',        desc:'Workshop interaktif menggunakan puzzle, teka-teki logika, dan soal analitis bertahap.',               durasi:'2 hari',  peserta:'Semua siswa',      icon:'⚙️' },
+      { tipe:'program',   judul:'Olimpiade Logika Internal Sekolah',      desc:'Kompetisi internal berbasis soal HOTS untuk memotivasi dan mengasah kemampuan berpikir logis.',     durasi:'1 semester', peserta:'Semua siswa',   icon:'🏅' },
+      { tipe:'seminar',   judul:'Computational Thinking untuk Siswa',     desc:'Pengenalan berpikir komputasional: dekomposisi masalah, pengenalan pola, dan algoritma sederhana.', durasi:'1 hari',  peserta:'Siswa & guru',     icon:'💻' },
+    ]
+  },
+  kemampuan_berpikir_abstrak: {
+    deskripsi: "Kemampuan memahami konsep non-konkret dan pola tersembunyi",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Abstract Thinking & Pattern Recognition', desc:'Latihan intensif mengenali pola tersembunyi, analogi, dan hubungan antar konsep abstrak.',        durasi:'1 hari',  peserta:'Semua siswa',      icon:'🔷' },
+      { tipe:'program',   judul:'Seni & Matematika Abstrak',               desc:'Program lintas mata pelajaran yang menghubungkan konsep matematika abstrak dengan ekspresi seni.',  durasi:'2 bulan', peserta:'Semua siswa',      icon:'🎭' },
+      { tipe:'konseling', judul:'Bimbingan Belajar Individual',             desc:'Pendampingan 1-on-1 untuk siswa dengan kesulitan memahami konsep abstrak.',                        durasi:'Berkelanjutan', peserta:'Siswa kurang', icon:'🤝' },
+    ]
+  },
+  penalaran_verbal: {
+    deskripsi: "Kemampuan memahami dan menggunakan bahasa secara efektif",
+    rekomendasi: [
+      { tipe:'program',   judul:'Program Literasi Sekolah',               desc:'Program membaca intensif, diskusi buku, dan debat terstruktur untuk meningkatkan kemampuan verbal.',  durasi:'1 semester', peserta:'Semua siswa',  icon:'📖' },
+      { tipe:'workshop',  judul:'Public Speaking & Komunikasi Efektif',   desc:'Pelatihan berbicara di depan umum, argumentasi logis, dan penyampaian ide secara terstruktur.',      durasi:'2 hari',  peserta:'Semua siswa',      icon:'🎤' },
+      { tipe:'seminar',   judul:'Seminar Kecerdasan Linguistik',           desc:'Memahami peran kecerdasan verbal dalam karir dan kehidupan sehari-hari.',                           durasi:'3 jam',   peserta:'Siswa & orang tua', icon:'💬' },
+    ]
+  },
+  penalaran_numerik: {
+    deskripsi: "Kemampuan berpikir dengan angka dan data",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Numerasi & Literasi Data',               desc:'Workshop memahami statistik dasar, membaca grafik data, dan menginterpretasi angka dalam konteks nyata.', durasi:'2 hari', peserta:'Semua siswa', icon:'🔢' },
+      { tipe:'program',   judul:'Matematika Kontekstual',                 desc:'Pendekatan pembelajaran matematika berbasis proyek nyata seperti keuangan, pengukuran, dan data sains.', durasi:'1 semester', peserta:'Semua siswa', icon:'📊' },
+      { tipe:'konseling', judul:'Mengatasi Math Anxiety',                 desc:'Sesi konseling dan terapi kognitif untuk siswa yang mengalami kecemasan terhadap matematika.',         durasi:'4 sesi',  peserta:'Siswa kurang',     icon:'💭' },
+    ]
+  },
+  hasrat_berprestasi: {
+    deskripsi: "Motivasi intrinsik untuk mencapai hasil terbaik",
+    rekomendasi: [
+      { tipe:'seminar',   judul:'Seminar Growth Mindset',                 desc:'Membangun pola pikir berkembang berdasarkan riset Carol Dweck tentang kecerdasan yang dapat ditumbuhkan.', durasi:'1 hari', peserta:'Semua siswa', icon:'🏆' },
+      { tipe:'program',   judul:'Program Mentoring Siswa Berprestasi',    desc:'Sistem mentoring di mana siswa berprestasi membimbing rekan yang kurang termotivasi.',               durasi:'1 semester', peserta:'Semua siswa',   icon:'⭐' },
+      { tipe:'konseling', judul:'Goal Setting & Motivasi Individual',     desc:'Pendampingan menyusun tujuan SMART dan rencana aksi personal untuk setiap siswa.',                  durasi:'Berkelanjutan', peserta:'Siswa kurang', icon:'🎯' },
+    ]
+  },
+  daya_tahan_stress: {
+    deskripsi: "Kemampuan mengelola tekanan dan tetap performa di bawah stress",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Manajemen Stress & Resiliensi Remaja',   desc:'Pelatihan teknik pernapasan, mindfulness, dan strategi koping yang sehat untuk siswa.',               durasi:'1 hari',  peserta:'Semua siswa',      icon:'💪' },
+      { tipe:'seminar',   judul:'Seminar Kesehatan Mental Sekolah',       desc:'Meningkatkan kesadaran tentang kesehatan mental, tanda-tanda burnout, dan cara mencari bantuan.',     durasi:'3 jam',   peserta:'Siswa, guru & orang tua', icon:'🧘' },
+      { tipe:'konseling', judul:'Konseling Manajemen Emosi',              desc:'Sesi konseling individual untuk siswa dengan tingkat stress tinggi dan kesulitan regulasi emosi.',     durasi:'Berkelanjutan', peserta:'Siswa kurang', icon:'💚' },
+    ]
+  },
+  kepercayaan_diri: {
+    deskripsi: "Keyakinan diri terhadap kemampuan dan keputusan sendiri",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Self-Confidence Building Workshop',      desc:'Aktivitas membangun kepercayaan diri melalui tantangan terstruktur, role play, dan umpan balik positif.', durasi:'2 hari', peserta:'Semua siswa', icon:'✨' },
+      { tipe:'program',   judul:'Ekstrakulikuler Seni Pertunjukan',       desc:'Program teater, debat, atau presentasi publik yang membangun rasa percaya diri secara alami.',        durasi:'1 semester', peserta:'Semua siswa',   icon:'🎭' },
+      { tipe:'konseling', judul:'Terapi Kognitif Harga Diri',             desc:'Sesi konseling untuk mengidentifikasi dan mengubah pola pikir negatif tentang diri sendiri.',         durasi:'6 sesi',  peserta:'Siswa kurang',     icon:'🌟' },
+    ]
+  },
+  relasi_sosial: {
+    deskripsi: "Kemampuan membangun dan menjaga hubungan interpersonal",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Social Skills & Empati',                 desc:'Pelatihan keterampilan sosial, active listening, empati, dan resolusi konflik secara damai.',         durasi:'1 hari',  peserta:'Semua siswa',      icon:'🤝' },
+      { tipe:'program',   judul:'Program Buddy System Sekolah',           desc:'Sistem teman sebangku terstruktur yang mendorong interaksi lintas kelompok dan budaya.',             durasi:'1 semester', peserta:'Semua siswa',   icon:'👫' },
+      { tipe:'seminar',   judul:'Seminar Anti Bullying & Inklusi',        desc:'Membangun budaya sekolah yang inklusif, aman, dan saling menghargai perbedaan.',                    durasi:'1 hari',   peserta:'Semua warga sekolah', icon:'🌈' },
+    ]
+  },
+  kerjasama: {
+    deskripsi: "Kemampuan bekerja efektif dalam tim",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Team Building & Collaborative Learning', desc:'Kegiatan outbound dan proyek kolaboratif yang membangun kepercayaan, komunikasi, dan sinergi tim.',   durasi:'2 hari',  peserta:'Semua siswa',      icon:'👥' },
+      { tipe:'program',   judul:'Project-Based Learning (PBL)',           desc:'Metode pembelajaran berbasis proyek kelompok lintas mata pelajaran dengan peran yang jelas.',        durasi:'1 semester', peserta:'Semua siswa & guru', icon:'📋' },
+      { tipe:'seminar',   judul:'Seminar Kepemimpinan & Teamwork',        desc:'Mengenal dinamika tim, peran kepemimpinan situasional, dan cara mengatasi konflik dalam kelompok.',  durasi:'1 hari',  peserta:'Siswa & guru',     icon:'🎖️' },
+    ]
+  },
+  sistematika_kerja: {
+    deskripsi: "Kemampuan bekerja secara terencana dan terorganisir",
+    rekomendasi: [
+      { tipe:'workshop',  judul:'Manajemen Waktu & Produktivitas',        desc:'Pelatihan teknik time blocking, to-do list efektif, dan prioritisasi tugas dengan metode Eisenhower.', durasi:'1 hari', peserta:'Semua siswa', icon:'📋' },
+      { tipe:'program',   judul:'Sistem Portofolio Belajar Siswa',        desc:'Program dokumentasi belajar terstruktur yang melatih perencanaan, pelaksanaan, dan evaluasi mandiri.', durasi:'1 semester', peserta:'Semua siswa', icon:'📁' },
+      { tipe:'seminar',   judul:'Seminar Organisasi Diri untuk Remaja',   desc:'Pengenalan sistem produktivitas adaptif untuk pelajar: GTD, Pomodoro, dan habit stacking.',         durasi:'3 jam',   peserta:'Siswa & orang tua', icon:'⏰' },
+    ]
+  },
+  inisiatif: {
+    deskripsi: "Kemauan bertindak proaktif tanpa harus diminta",
+    rekomendasi: [
+      { tipe:'program',   judul:'Student Entrepreneurship Program',       desc:'Program inkubasi ide dimana siswa merancang, merencanakan, dan mempresentasikan solusi nyata.',     durasi:'3 bulan', peserta:'Semua siswa',      icon:'🚀' },
+      { tipe:'workshop',  judul:'Design Thinking & Problem Solving',      desc:'Workshop menggunakan kerangka design thinking untuk menemukan dan memecahkan masalah nyata di sekolah.', durasi:'2 hari', peserta:'Semua siswa', icon:'💡' },
+      { tipe:'konseling', judul:'Coaching Proaktivitas Individual',       desc:'Sesi coaching untuk membantu siswa mengenali zona nyaman dan berani mengambil langkah pertama.',    durasi:'4 sesi',  peserta:'Siswa kurang',     icon:'🎯' },
+    ]
+  },
+  kemandirian: {
+    deskripsi: "Kemampuan belajar dan bekerja tanpa bergantung pada orang lain",
+    rekomendasi: [
+      { tipe:'program',   judul:'Self-Directed Learning Program',         desc:'Struktur belajar mandiri dengan target harian, jurnal refleksi, dan evaluasi diri mingguan.',       durasi:'1 semester', peserta:'Semua siswa',   icon:'🦅' },
+      { tipe:'workshop',  judul:'Workshop Kemandirian Belajar',           desc:'Pelatihan strategi belajar mandiri: self-monitoring, self-evaluation, dan self-regulation.',        durasi:'1 hari',  peserta:'Semua siswa',      icon:'📚' },
+      { tipe:'seminar',   judul:'Parenting: Mendukung Kemandirian Anak',  desc:'Seminar untuk orang tua tentang cara mendukung kemandirian tanpa over-parenting.',               durasi:'3 jam',   peserta:'Orang tua',        icon:'👨‍👩‍👧' },
+    ]
+  },
+};
+
+// ── RENDER INSIGHT PANEL ──
+function renderInsightPanel() {
+  const panel = document.getElementById('insight-panel');
+  if (!allRows.length) { panel.classList.remove('visible'); return; }
+
+  // Hitung % kurang per aspek
+  const aspekStats = ALL_ASPEK.map(aspek => {
+    let baik=0, cukup=0, kurang=0;
+    allRows.forEach(row => {
+      const src = aspek.group==='KEMAMPUAN' ? sj(row.x_03,{})
+                : aspek.group==='KEPRIBADIAN' ? sj(row.x_04,{})
+                : sj(row.x_05,{});
+      const s = parseInt(src[aspek.key]) || 0;
+      if (s<=0) return;
+      const k = klasSkor(s);
+      if (k==='baik') baik++;
+      else if (k==='cukup') cukup++;
+      else kurang++;
+    });
+    const total = baik+cukup+kurang;
+    return {
+      ...aspek,
+      baik, cukup, kurang, total,
+      pctBaik:   total>0 ? Math.round(baik/total*100)   : 0,
+      pctCukup:  total>0 ? Math.round(cukup/total*100)  : 0,
+      pctKurang: total>0 ? Math.round(kurang/total*100) : 0,
+    };
+  });
+
+  // Top 3 kekuatan (% baik tertinggi)
+  const strengths = [...aspekStats].sort((a,b)=>b.pctBaik-a.pctBaik).slice(0,3);
+  // Top 3 kelemahan (% kurang tertinggi)
+  const weaknesses = [...aspekStats].sort((a,b)=>b.pctKurang-a.pctKurang).slice(0,3);
+
+  // Health score: rata-rata % baik semua aspek
+  const healthScore = Math.round(aspekStats.reduce((s,a)=>s+a.pctBaik,0)/aspekStats.length);
+  const healthGrade = healthScore>=80?{label:'Sangat Baik',color:'#22c55e',bg:'rgba(34,197,94,.15)',emoji:'🌟'}
+                    : healthScore>=65?{label:'Baik',color:'#3b82f6',bg:'rgba(59,130,246,.15)',emoji:'✅'}
+                    : healthScore>=50?{label:'Cukup',color:'#f59e0b',bg:'rgba(245,158,11,.15)',emoji:'⚠️'}
+                    : {label:'Perlu Perhatian',color:'#ef4444',bg:'rgba(239,68,68,.15)',emoji:'🚨'};
+
+  const tipeLabel = { workshop:'Pelatihan/Workshop', seminar:'Seminar/Talkshow', program:'Program Sekolah', konseling:'Konseling' };
+  const tipeClass = { workshop:'tipe-workshop', seminar:'tipe-seminar', program:'tipe-program', konseling:'tipe-konseling' };
+  const tipeIcon  = { workshop:'🛠️', seminar:'🎙️', program:'🏫', konseling:'💬' };
+  const priorityLabel = ['🔴 Prioritas Utama','🟡 Prioritas Kedua','🔵 Prioritas Ketiga'];
+
+  // Build HTML
+  const circumference = 2 * Math.PI * 30;
+  const dashOffset = circumference - (healthScore / 100) * circumference;
+
+  panel.innerHTML = `
+    <!-- Header -->
+    <div class="insight-header">
+      <div class="insight-header-icon">📋</div>
+      <div class="insight-header-text">
+        <h2>Insight & Rekomendasi Sekolah</h2>
+        <p>Analisa otomatis berdasarkan data ${allRows.length} peserta · Top 3 area prioritas tindakan</p>
+      </div>
+    </div>
+
+    <!-- Health Score -->
+    <div class="health-score-row">
+      <div class="health-score-card">
+        <div class="health-score-ring">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="30" fill="none" stroke="var(--surface2)" stroke-width="7"/>
+            <circle cx="36" cy="36" r="30" fill="none" stroke="${healthGrade.color}" stroke-width="7"
+              stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"
+              stroke-linecap="round" style="transition:stroke-dashoffset 1s ease;"/>
+          </svg>
+          <div class="health-score-ring-num" style="color:${healthGrade.color};">${healthScore}</div>
+        </div>
+        <div class="health-score-info">
+          <h3>Indeks Kesehatan Sekolah</h3>
+          <p>Rata-rata persentase siswa berkategori <strong>Baik</strong> di seluruh aspek psikogram.</p>
+          <div class="health-grade" style="background:${healthGrade.bg}; color:${healthGrade.color};">
+            ${healthGrade.emoji} ${healthGrade.label}
+          </div>
+        </div>
+      </div>
+      <div class="health-score-card" style="flex:2; min-width:300px;">
+        <div style="width:100%;">
+          <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--muted);">DISTRIBUSI RATA-RATA SEMUA ASPEK</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            ${['baik','cukup','kurang'].map(k => {
+              const avg = Math.round(aspekStats.reduce((s,a)=>s+a['pct'+k.charAt(0).toUpperCase()+k.slice(1)],0)/aspekStats.length);
+              const color = k==='baik'?'var(--baik)':k==='cukup'?'var(--cukup)':'var(--kurang)';
+              const label = k==='baik'?'Baik (7–10)':k==='cukup'?'Cukup (5–6)':'Kurang (1–4)';
+              return `<div style="display:flex; align-items:center; gap:10px;">
+                <div style="font-size:11px; color:var(--muted); width:72px;">${label}</div>
+                <div style="flex:1; background:var(--surface2); border-radius:99px; height:14px; overflow:hidden;">
+                  <div style="width:${avg}%; height:100%; background:${color}; border-radius:99px; transition:width 1s ease;"></div>
+                </div>
+                <div style="font-size:12px; font-family:'JetBrains Mono',monospace; font-weight:700; color:${color}; width:36px;">${avg}%</div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kekuatan & Kelemahan -->
+    <div class="sw-grid">
+      <div class="sw-card">
+        <div class="sw-card-head strength">✅ &nbsp;3 Kekuatan Terbesar</div>
+        ${strengths.map(a=>`
+          <div class="sw-item">
+            <div class="sw-item-icon">${a.icon}</div>
+            <div style="flex:1;">
+              <div class="sw-item-label">${a.label}</div>
+              <div class="sw-item-sub">${a.group}</div>
+            </div>
+            <span class="sw-pct-pill good">${a.pctBaik}% Baik</span>
+          </div>`).join('')}
+      </div>
+      <div class="sw-card">
+        <div class="sw-card-head weakness">⚠️ &nbsp;3 Area Perlu Perhatian</div>
+        ${weaknesses.map(a=>`
+          <div class="sw-item">
+            <div class="sw-item-icon">${a.icon}</div>
+            <div style="flex:1;">
+              <div class="sw-item-label">${a.label}</div>
+              <div class="sw-item-sub">${a.group}</div>
+            </div>
+            <span class="sw-pct-pill bad">${a.pctKurang}% Kurang</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Rekomendasi -->
+    <div class="rekomendasi-section">
+      <h3>🎯 Rekomendasi Tindakan — Top 3 Prioritas</h3>
+      <div class="rekom-grid">
+        ${weaknesses.map((a, i) => {
+          const rekom = REKOM_DATA[a.key];
+          if (!rekom) return '';
+          return `
+            <div class="rekom-card priority-${i+1}">
+              <div class="rekom-card-head">
+                <span class="rekom-aspek-icon">${a.icon}</span>
+                <span class="rekom-aspek-name">${a.label}<br><small style="font-weight:400; color:var(--muted);">${priorityLabel[i]}</small></span>
+                <span class="rekom-kurang-pct">${a.pctKurang}% Kurang</span>
+              </div>
+              <div class="rekom-items">
+                ${rekom.rekomendasi.map(r=>`
+                  <div class="rekom-item">
+                    <span class="rekom-tipe-badge ${tipeClass[r.tipe]}">${tipeIcon[r.tipe]} ${tipeLabel[r.tipe]}</span>
+                    <div class="rekom-item-info">
+                      <div class="rekom-item-judul">${r.icon} ${r.judul}</div>
+                      <div class="rekom-item-desc">${r.desc}</div>
+                      <div class="rekom-item-meta">
+                        <span class="rekom-meta-tag">⏱️ ${r.durasi}</span>
+                        <span class="rekom-meta-tag">👤 ${r.peserta}</span>
+                      </div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  panel.classList.add('visible');
 }
 
 // ── INIT ──
